@@ -10,7 +10,7 @@
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen">
 
-  <!-- LAYAR LOGIN -->
+  <!-- 1. LAYAR LOGIN -->
   <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-md p-6 rounded-2xl shadow-md border border-slate-200">
       <div class="text-center mb-6">
@@ -38,10 +38,71 @@
           Masuk ke Aplikasi
         </button>
       </form>
+
+      <div class="mt-5 pt-4 border-t border-slate-100 text-center">
+        <p class="text-xs text-slate-500">
+          Belum memiliki akun?
+          <button type="button" onclick="switchAuthView('register')" class="text-slate-900 font-semibold hover:underline">
+            Daftar di sini
+          </button>
+        </p>
+      </div>
     </div>
   </div>
 
-  <!-- DASHBOARD UTAMA (Tersembunyi sebelum login) -->
+  <!-- 2. LAYAR REGISTRASI -->
+  <div id="registerScreen" class="min-h-screen flex items-center justify-center p-4 hidden">
+    <div class="bg-white w-full max-w-md p-6 rounded-2xl shadow-md border border-slate-200">
+      <div class="text-center mb-6">
+        <div class="w-12 h-12 bg-slate-900 text-white rounded-xl flex items-center justify-center mx-auto mb-3 font-bold text-lg">
+          AD
+        </div>
+        <h1 class="text-xl font-bold text-slate-900">Registrasi Akun Baru</h1>
+        <p class="text-xs text-slate-500 mt-1">Daftarkan identitas Anda untuk akses sistem arsip</p>
+      </div>
+
+      <form id="registerForm" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-medium text-slate-700">Nama Lengkap & Jabatan/Unit</label>
+          <input type="text" id="regNama" required placeholder="Contoh: Budi Santoso - Sekretariat"
+            class="w-full mt-1 px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-slate-900 outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700">Username</label>
+          <input type="text" id="regUsername" required autocomplete="username" placeholder="4–20 karakter tanpa spasi"
+            class="w-full mt-1 px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-slate-900 outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700">Password</label>
+          <input type="password" id="regPassword" required autocomplete="new-password" placeholder="Minimal 6 karakter"
+            class="w-full mt-1 px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-slate-900 outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700">Konfirmasi Password</label>
+          <input type="password" id="regConfirmPassword" required autocomplete="new-password" placeholder="Ulangi password"
+            class="w-full mt-1 px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-slate-900 outline-none">
+        </div>
+
+        <p id="regMessage" class="text-xs hidden p-2.5 rounded-lg"></p>
+
+        <button type="submit" id="btnRegister"
+          class="w-full bg-slate-900 hover:bg-slate-800 text-white font-medium py-2.5 rounded-lg text-sm transition">
+          Daftar Akun
+        </button>
+      </form>
+
+      <div class="mt-5 pt-4 border-t border-slate-100 text-center">
+        <p class="text-xs text-slate-500">
+          Sudah punya akun?
+          <button type="button" onclick="switchAuthView('login')" class="text-slate-900 font-semibold hover:underline">
+            Kembali ke Login
+          </button>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. DASHBOARD UTAMA (Tersembunyi sebelum login) -->
   <div id="appScreen" class="hidden">
     <header class="bg-slate-900 text-white p-4 shadow-md sticky top-0 z-10">
       <div class="max-w-5xl mx-auto flex flex-wrap justify-between items-center gap-3">
@@ -121,11 +182,24 @@
   </div>
 
   <script>
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbypuw20e2yhFdkbeKQvCRZmNDn6GTYkFHrc99wmXOnoRMwYwJO3Pk0VC5JaRMAU2ijG/exec';
+    const GAS_URL = 'GANTI_DENGAN_URL_WEB_APP_GAS_ANDA';
     let allArsip = [];
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js');
+    }
+
+    // Navigasi antara layar Login dan Registrasi
+    function switchAuthView(view) {
+      document.getElementById('loginError').classList.add('hidden');
+      document.getElementById('regMessage').classList.add('hidden');
+      if (view === 'register') {
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('registerScreen').classList.remove('hidden');
+      } else {
+        document.getElementById('registerScreen').classList.add('hidden');
+        document.getElementById('loginScreen').classList.remove('hidden');
+      }
     }
 
     // Cek sesi saat halaman dibuka
@@ -134,15 +208,68 @@
       const user = JSON.parse(localStorage.getItem('arsip_user') || 'null');
       if (token && user) {
         document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('registerScreen').classList.add('hidden');
         document.getElementById('appScreen').classList.remove('hidden');
         document.getElementById('userInfoName').textContent = user.nama;
         document.getElementById('userInfoRole').textContent = user.role;
         loadArsip();
       } else {
-        document.getElementById('loginScreen').classList.remove('hidden');
         document.getElementById('appScreen').classList.add('hidden');
+        switchAuthView('login');
       }
     }
+
+    // Handler Form Registrasi
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btnRegister');
+      const msgEl = document.getElementById('regMessage');
+      const password = document.getElementById('regPassword').value;
+      const confirm = document.getElementById('regConfirmPassword').value;
+
+      msgEl.classList.add('hidden');
+
+      if (password !== confirm) {
+        msgEl.textContent = 'Konfirmasi password tidak cocok.';
+        msgEl.className = 'text-xs p-2.5 rounded-lg bg-red-50 text-red-600';
+        msgEl.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Mendaftarkan akun...';
+
+      try {
+        const res = await fetch(GAS_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'register',
+            namaLengkap: document.getElementById('regNama').value,
+            username: document.getElementById('regUsername').value,
+            password: password
+          })
+        });
+        const json = await res.json();
+        if (json.status === 'success') {
+          msgEl.textContent = json.message;
+          msgEl.className = 'text-xs p-2.5 rounded-lg bg-emerald-50 text-emerald-700';
+          msgEl.classList.remove('hidden');
+          document.getElementById('registerForm').reset();
+        } else {
+          msgEl.textContent = json.message || 'Registrasi gagal.';
+          msgEl.className = 'text-xs p-2.5 rounded-lg bg-red-50 text-red-600';
+          msgEl.classList.remove('hidden');
+        }
+      } catch (err) {
+        msgEl.textContent = 'Gagal terhubung ke server. Periksa koneksi internet Anda.';
+        msgEl.className = 'text-xs p-2.5 rounded-lg bg-red-50 text-red-600';
+        msgEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Daftar Akun';
+      }
+    });
 
     // Handler Form Login
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
@@ -182,7 +309,6 @@
       }
     });
 
-    // Fungsi Logout
     async function logout(expired = false) {
       const token = localStorage.getItem('arsip_token');
       if (token && !expired) {
@@ -211,7 +337,6 @@
       }
     }
 
-    // Ambil Data Arsip dengan Token
     async function loadArsip() {
       const token = localStorage.getItem('arsip_token');
       if (!token) return;
@@ -274,7 +399,6 @@
       renderArsip(filtered);
     }
 
-    // Upload Berkas dengan Validasi Token
     document.getElementById('uploadForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const token = localStorage.getItem('arsip_token');
