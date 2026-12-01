@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arsip Berkas Digital PWA</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0f172a">
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+  <!-- LAYAR LOGIN -->
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md p-6 rounded-2xl shadow-md border border-slate-200">
+      <div class="text-center mb-6">
+        <div class="w-12 h-12 bg-slate-900 text-white rounded-xl flex items-center justify-center mx-auto mb-3 font-bold text-lg">
+          AD
+        </div>
+        <h1 class="text-xl font-bold text-slate-900">Login Arsip Digital</h1>
+        <p class="text-xs text-slate-500 mt-1">Masuk untuk mengelola dan mengakses berkas arsip</p>
+      </div>
+
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-700">Username</label>
+          <input type="text" id="loginUsername" required autocomplete="username" placeholder="Masukkan username"
+            class="w-full mt-1 px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-slate-900 outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700">Password</label>
+          <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="••••••••"
+            class="w-full mt-1 px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-slate-900 outline-none">
+        </div>
+        <p id="loginError" class="text-xs text-red-600 hidden"></p>
+        <button type="submit" id="btnLogin"
+          class="w-full bg-slate-900 hover:bg-slate-800 text-white font-medium py-2.5 rounded-lg text-sm transition">
+          Masuk ke Aplikasi
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- DASHBOARD UTAMA (Tersembunyi sebelum login) -->
+  <div id="appScreen" class="hidden">
+    <header class="bg-slate-900 text-white p-4 shadow-md sticky top-0 z-10">
+      <div class="max-w-5xl mx-auto flex flex-wrap justify-between items-center gap-3">
+        <div>
+          <h1 class="text-lg font-bold">Arsip Berkas Digital</h1>
+          <p id="statusNet" class="text-xs text-emerald-400">● Online (Terhubung ke Google Drive)</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="text-right hidden sm:block">
+            <p id="userInfoName" class="text-xs font-semibold text-white">-</p>
+            <p id="userInfoRole" class="text-[11px] text-slate-400">-</p>
+          </div>
+          <button onclick="loadArsip()" class="bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded text-xs">
+            Refresh
+          </button>
+          <button onclick="logout()" class="bg-red-600 hover:bg-red-500 px-3 py-1.5 rounded text-xs font-medium">
+            Keluar
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto p-4 grid md:grid-cols-3 gap-6 mt-4">
+      <!-- Form Input Arsip -->
+      <section class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 h-fit">
+        <h2 class="font-semibold text-base mb-4 border-b pb-2">Unggah Berkas Baru</h2>
+        <form id="uploadForm" class="space-y-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600">Nomor Berkas / Surat</label>
+            <input type="text" id="nomorBerkas" required placeholder="Contoh: 005/SK/XII/2026"
+              class="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-slate-800 outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600">Tanggal Berkas</label>
+            <input type="date" id="tanggalBerkas" required
+              class="w-full mt-1 px-3 py-2 border rounded-lg text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600">Kategori</label>
+            <select id="kategori" class="w-full mt-1 px-3 py-2 border rounded-lg text-sm">
+              <option value="Surat Masuk">Surat Masuk</option>
+              <option value="Surat Keluar">Surat Keluar</option>
+              <option value="SK / Regulasi">SK / Regulasi</option>
+              <option value="Laporan Keuangan">Laporan Keuangan</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600">Perihal / Keterangan</label>
+            <textarea id="perihal" rows="2" required placeholder="Ringkasan isi berkas..."
+              class="w-full mt-1 px-3 py-2 border rounded-lg text-sm"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600">Pilih File (PDF / Gambar / DOCX)</label>
+            <input type="file" id="fileInput" required
+              class="w-full mt-1 text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200">
+          </div>
+          <button type="submit" id="btnSubmit"
+            class="w-full bg-slate-900 hover:bg-slate-800 text-white font-medium py-2.5 rounded-lg text-sm transition">
+            Simpan ke Arsip
+          </button>
+        </form>
+      </section>
+
+      <!-- Daftar & Pencarian Arsip -->
+      <section class="md:col-span-2 bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+        <div class="flex flex-col sm:flex-row justify-between gap-3 mb-4">
+          <h2 class="font-semibold text-base">Daftar Arsip Tersimpan</h2>
+          <input type="text" id="searchInput" onkeyup="filterArsip()" placeholder="Cari nomor, perihal, kategori..."
+            class="px-3 py-1.5 border rounded-lg text-sm w-full sm:w-64 outline-none focus:ring-2 focus:ring-slate-800">
+        </div>
+
+        <div id="loading" class="text-center py-8 text-sm text-slate-500">Memuat data arsip...</div>
+        <div id="arsipList" class="space-y-3"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbypuw20e2yhFdkbeKQvCRZmNDn6GTYkFHrc99wmXOnoRMwYwJO3Pk0VC5JaRMAU2ijG/exec';
+    let allArsip = [];
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js');
+    }
+
+    // Cek sesi saat halaman dibuka
+    function checkSession() {
+      const token = localStorage.getItem('arsip_token');
+      const user = JSON.parse(localStorage.getItem('arsip_user') || 'null');
+      if (token && user) {
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('appScreen').classList.remove('hidden');
+        document.getElementById('userInfoName').textContent = user.nama;
+        document.getElementById('userInfoRole').textContent = user.role;
+        loadArsip();
+      } else {
+        document.getElementById('loginScreen').classList.remove('hidden');
+        document.getElementById('appScreen').classList.add('hidden');
+      }
+    }
+
+    // Handler Form Login
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btnLogin');
+      const errEl = document.getElementById('loginError');
+      errEl.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'Memverifikasi...';
+
+      try {
+        const res = await fetch(GAS_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'login',
+            username: document.getElementById('loginUsername').value,
+            password: document.getElementById('loginPassword').value
+          })
+        });
+        const json = await res.json();
+        if (json.status === 'success') {
+          localStorage.setItem('arsip_token', json.token);
+          localStorage.setItem('arsip_user', JSON.stringify(json.user));
+          document.getElementById('loginForm').reset();
+          checkSession();
+        } else {
+          errEl.textContent = json.message || 'Login gagal.';
+          errEl.classList.remove('hidden');
+        }
+      } catch (err) {
+        errEl.textContent = 'Gagal terhubung ke server. Periksa koneksi internet Anda.';
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Masuk ke Aplikasi';
+      }
+    });
+
+    // Fungsi Logout
+    async function logout(expired = false) {
+      const token = localStorage.getItem('arsip_token');
+      if (token && !expired) {
+        fetch(GAS_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'logout', token })
+        }).catch(() => {});
+      }
+      localStorage.removeItem('arsip_token');
+      localStorage.removeItem('arsip_user');
+      if (expired) alert('Sesi login Anda telah berakhir. Silakan masuk kembali.');
+      checkSession();
+    }
+
+    window.addEventListener('online', updateNetworkStatus);
+    window.addEventListener('offline', updateNetworkStatus);
+    function updateNetworkStatus() {
+      const el = document.getElementById('statusNet');
+      if (navigator.onLine) {
+        el.textContent = '● Online (Terhubung ke Google Drive)';
+        el.className = 'text-xs text-emerald-400';
+      } else {
+        el.textContent = '● Offline (Menampilkan Cache Lokal)';
+        el.className = 'text-xs text-amber-400';
+      }
+    }
+
+    // Ambil Data Arsip dengan Token
+    async function loadArsip() {
+      const token = localStorage.getItem('arsip_token');
+      if (!token) return;
+
+      const loading = document.getElementById('loading');
+      loading.style.display = 'block';
+      try {
+        const res = await fetch(`${GAS_URL}?token=${encodeURIComponent(token)}`);
+        const json = await res.json();
+        if (json.status === 'unauthorized') {
+          logout(true);
+          return;
+        }
+        if (json.status === 'success') {
+          allArsip = json.data;
+          localStorage.setItem('cache_arsip_data', JSON.stringify(allArsip));
+        }
+      } catch (e) {
+        const cached = localStorage.getItem('cache_arsip_data');
+        if (cached) allArsip = JSON.parse(cached);
+      }
+      loading.style.display = 'none';
+      renderArsip(allArsip);
+    }
+
+    function renderArsip(data) {
+      const container = document.getElementById('arsipList');
+      if (!data.length) {
+        container.innerHTML = '<p class="text-sm text-slate-400 text-center py-6">Belum ada berkas diarsipkan.</p>';
+        return;
+      }
+      container.innerHTML = data.map(item => `
+        <div class="p-3.5 border border-slate-200 rounded-lg hover:bg-slate-50 flex justify-between items-start gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold px-2 py-0.5 bg-slate-200 text-slate-700 rounded">${item.Kategori}</span>
+              <span class="text-xs text-slate-500">${item.Nomor_Berkas}</span>
+            </div>
+            <h3 class="font-medium text-sm mt-1">${item.Perihal}</h3>
+            <p class="text-xs text-slate-400 mt-0.5">
+              File: ${item.Nama_File} • Tgl: ${String(item.Tanggal_Berkas).slice(0,10)}
+              ${item.Diunggah_Oleh ? '• Oleh: ' + item.Diunggah_Oleh : ''}
+            </p>
+          </div>
+          <a href="${item.Link_Drive}" target="_blank"
+            class="shrink-0 bg-blue-50 text-blue-700 hover:bg-blue-100 px-3 py-1.5 rounded-lg text-xs font-medium">
+            Buka File
+          </a>
+        </div>
+      `).join('');
+    }
+
+    function filterArsip() {
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      const filtered = allArsip.filter(item =>
+        String(item.Nomor_Berkas).toLowerCase().includes(q) ||
+        String(item.Perihal).toLowerCase().includes(q) ||
+        String(item.Kategori).toLowerCase().includes(q)
+      );
+      renderArsip(filtered);
+    }
+
+    // Upload Berkas dengan Validasi Token
+    document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const token = localStorage.getItem('arsip_token');
+      const file = document.getElementById('fileInput').files[0];
+      if (!file || !token) return;
+
+      const btn = document.getElementById('btnSubmit');
+      btn.disabled = true;
+      btn.textContent = 'Mengunggah ke Drive...';
+
+      const reader = new FileReader();
+      reader.onload = async function() {
+        const base64Data = reader.result.split(',')[1];
+        const payload = {
+          action: 'upload',
+          token: token,
+          nomorBerkas: document.getElementById('nomorBerkas').value,
+          tanggalBerkas: document.getElementById('tanggalBerkas').value,
+          kategori: document.getElementById('kategori').value,
+          perihal: document.getElementById('perihal').value,
+          fileName: file.name,
+          mimeType: file.type,
+          fileBase64: base64Data
+        };
+
+        try {
+          const response = await fetch(GAS_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+          const resJson = await response.json();
+          if (resJson.status === 'unauthorized') {
+            logout(true);
+            return;
+          }
+          if (resJson.status === 'success') {
+            alert('Berkas berhasil diarsipkan!');
+            document.getElementById('uploadForm').reset();
+            loadArsip();
+          } else {
+            alert('Gagal: ' + resJson.message);
+          }
+        } catch (err) {
+          alert('Terjadi kesalahan jaringan saat mengunggah.');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Simpan ke Arsip';
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+
+    checkSession();
+  </script>
+</body>
+</html>
